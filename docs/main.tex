@@ -1,0 +1,138 @@
+\documentclass[acmsmall]{acmart}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{natbib}
+\usepackage{listings}
+\usepackage{bm}
+\usepackage{amsmath}
+
+\definecolor{blve}{rgb}{0.3372549 , 0.61176471, 0.83921569}
+\definecolor{gr33n}{rgb}{0.29019608, 0.7372549, 0.64705882}
+\makeatletter
+\lst@InstallKeywords k{class}{classstyle}\slshape{classstyle}{}ld
+\makeatother
+\lstset{language=C++,
+  basicstyle=\ttfamily,
+  keywordstyle=\radiance{blve}\ttfamily,
+  stringstyle=\radiance{red}\ttfamily,
+  commentstyle=\radiance{magenta}\ttfamily,
+  morecomment=[l][\radiance{magenta}]{\#},
+  classstyle = \bfseries\radiance{gr33n},
+  tabsize=2,
+  columns=fullflexible,
+  breakatwhitespace=true, 
+  breaklines=true, 
+}
+\lstset{basicstyle=\ttfamily}
+
+% Title portion
+\title{RDR171: A Teaching-Oriented Renderer}
+\author{CS171 TA Group, ShanghaiTech University}
+
+% TODO: include a figure
+
+% Document starts
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+The CS171 Renderer (\textit{RDR171}) is a teaching-oriented renderer designed and maintained by CS171 TAs since 2023. It is designed to be simple, concise, and easy to understand, and implemented with the following sentence in mind: \textit{Nothing for efficiency but all for intelligibility}. Some core function implementations are left blank for you to fill in. After your implementation, this renderer should be able to render simple scenes correctly and be readily extended to support more features. Although it is far from the word \textit{renderer} that describes, we retain it in its name.
+
+\section{A Note from Your Friendly TA}
+
+Understanding, designing and implementing a modern renderer is a challenging task for an undergraduate. And in fact, although these algorithms are well established, it is not likely that you are going to see a renderer like this in most of the game industry. Interviewers are not interested in this kind of Path-tracing based renderer but in those rasterizers equipped with Real-time Rendering techniques.
+
+But why we are teaching you this? Why do you need to suffer the math and intricacy of building a redundant thing that falls your hair? Because it is worth it. This renderer serves as a complementary set of previous ShanghaiTech courses, teaching you the basic principles of larger system abstraction, implementation and debugging. If you are already skilled at these, then congratulations, this assignment will not be too difficult. But if you are not skilled, this will be a good opportunity. This holds true for students from all directions aside from Computer Graphics. Remember, we know its complexity, and you can always ask the teaching assistants for help.
+
+One more thing. Please do not open-source your code on GitHub or other hosting platforms even after the course is over. We don't have an effective means to control the uploading of code, but we sincerely hope that you will not do this. Uploading your implementation is yet another kind of severe plagiarism since it infringes on later students' power to learn.
+
+Thank you for reading. Your journey is about to begin, happy rendering!
+
+\section{Some Useful Resources}
+
+Before we delve into the details of the renderer, let's first take a look at some resources that you may find useful. You are heavily encouraged to read the implementations and resources we listed here \textbf{with proper reference}. Code-reading ability is part of this assignment.
+
+This list is sorted by recommendation level.
+
+\begin{enumerate}
+  \item \textbf{PBRT-v3}. PBRT-v3 is a prestigious renderer that is widely referenced by other renderers (including ours). You are free to borrow code from PBRT \textbf{with proper reference}. It is also encouraged to read the \textit{Physically Based Rendering: From Theory to implementation}.
+  \item \textbf{Mitsuba 0.6/3}. Mitsuba is an accurate and efficient research-oriented renderer. We do also provide scene files in Mitsuba's format for sake of reference. If your result is different from Mitsuba's, then there must be something wrong with your implementation.
+  \item \textbf{Nori2 Ray Tracer}. Nori2 looks like a lite version of Mitsuba 0.6. If you are not satisfied with the design of this assignment, you can first read Nori2 before going into Mitsuba 0.6.
+  \item \textbf{PBRT-v4}. PBRT-v4 is the successor of PBRT-v3, which further supports GPU rendering and advanced volume rendering. Its implementation is heavy to support GPU and is not recommended for reading for the novice.
+  \item \textbf{Ray Tracing in One Weekend}. This project is easy and fun at the expense of not mathematically rigorous. But it is exactly a good introduction.
+  \item \textbf{MoonRay}. Moonray is Dreamwork's open-source industrial renderer, which is complex. Just listed it here for fun ;)
+\end{enumerate}
+
+\section{Read and Compile}
+
+Wait! Again, before delving into the codebase, let us discuss \textit{how to read larger codebases}, which is a necessary skill that this assignment will require. I do remember one great sentence from probably SICP, as you grow in your engineering reading skills, you not only understand what to read but more importantly, \textbf{what not to read}. That is to say, you should learn to skip. If a project requires you to focus on a large amount of code at the same time, there may be something wrong with the project itself. As for this assignment, you should probably neglect the scene config loading part and more specifically, those nuance usage of C++ features. For example, in implementing the integrator, the only reference you might use is a single line of formula that we'll include later.
+
+Then, choose a platform you are passionate about. We provide a \texttt{CMakeLists.txt}, so you should use an editor or IDE that supports CMake. Out of selfishness, I recommend using Visual Studio Code with \texttt{clangd} extension for medium-sized C++ projects. Here is just an example of how to compile the codebase. Your case might be different.
+
+\begin{lstlisting}
+  cmake -B build/ -DCMAKE_EXPORT_COMPILE_COMMANDS=True -DCMAKE_BUILD_TYPE=RelWithDebInfo
+  cmake --build ./build -j 4
+  ln -s build/compile_commands.json ./ 
+\end{lstlisting}
+
+You can also use \texttt{compiledb} to generate \texttt{compile\_commands.json}, which is common for server-side compiling. It can capture the invocations to the compiler through a \texttt{strace}-like manner. Anyway, you \textbf{always} need to have a handy way to traverse around the codebase; rename symbols; jump to definition; and find all references. \textbf{You should include your approach in your report.} If you haven't done it before. We highly recommend you do it now. You can ask the TA for help if necessary.
+
+\begin{enumerate}
+  \item Compile the codebase. Include your way of compiling, e.g. IDE, command line, etc. in your report.
+  \item Include your way of traversing around the codebase, e.g. CLion or Visual Studio, \texttt{clangd}, etc. in your report. This should not be solely Ctrl+F.
+  \item Try to get to the file that contains \texttt{main()} and go through the pipeline. Remember, skip the peripherals.
+\end{enumerate}
+
+\section{Phase 1: Understanding the Basics}
+
+To get your hands wet, we provide a simple executable that demonstrates the basic use and conventions of the renderer. You should open \texttt{src/conventions.cpp} and read the code. Then compile and run it.
+
+The basis of any renderer is always \textit{math library}. Our math library is simple, but it is sufficient for this assignment. You are encouraged to extend this library, for example, SIMD support, Modern C++, autograd, Expression template and so on. You can check the interface in \texttt{include/rdr/math\_aliases.h}, which wraps the \texttt{linalg.h} header-only library. We have basic types like \texttt{Vec3f}, \texttt{Mat3f}, etc. Their use is largely intuitive, but when you feel unsure, you can write extra code in either \texttt{src/conventions.cpp} or \texttt{tests/math\_tests.cpp}. Instead of using Eigen-like interface for linear algebra operations, i.e., \texttt{.dot()}, \texttt{.cwiseProduct()}, our interface is procedure-like. For example, to compute the dot product of two vectors, you should use \texttt{dot(a, b)} instead of \texttt{a.dot(b)}. This makes the code more readable and robust.
+
+It's time to test your understanding of the math library.
+\begin{enumerate}
+  \item Derive the formula of uniformly sampling a point on a disk with radius one.
+  \item Find the jupyter notebook in \texttt{docs/math\_utils.ipynb}, fill your implementation in. [TODO]
+  \item Find the function \texttt{UniformSampleDisk} in \texttt{include/rdr/math\_utils.h}, fill your implementation in.
+\end{enumerate}
+
+\section{*Phase 1.5: Advanced Math Library}
+
+It's time to practice \textit{what not to read}! You are free to skip this section. For those who are interested, the importance of math libraries cannot be overstated. This part serves as a hint. If I had to split a renderer into two parts, I would split it into a math library and a core implementation. Although we are building a relatively simple math library here, it is still worth discussing some advanced topics. Math libraries are not just about basic linear algebra operations, even not just about those fancy solvers. Very often, they appear to us as compilers.
+
+As an example, \texttt{numpy}, \texttt{Eigen3} and \texttt{glm} are math libraries with relatively simple features. They emphasize usability and efficiency. \texttt{PyTorch} and \texttt{Jax} are yet math libraries, they are equipped with some extent of JIT to support graph compilation and autograd simultaneously. They do also support lots of basic linear algebra operations but with some deep optimizations and fancy features inside.
+
+For the math library specifically designed for Graphics, we have \texttt{taichi} and \texttt{drjit}. [TODO: hopefully by Hongtu Xu]
+
+\section{Phase 2: Renderer Architecture}
+
+% Function specifications
+
+This part will also be addressed in the discussion, as it is important.
+
+\section{Phase 3: Geometric Functions}
+
+\section{Phase 4: Acceleration Structure}
+
+\section{Phase 5: Integrator}
+
+\section{*Phase X.1: Advanced Integrator}
+
+\section{*Phase X.2: Advanced Acceleration Structure}
+
+\section{*Phase X.3: Advanced Materials}
+
+\section{*Phase X.4: Volume Rendering}
+
+\vfill
+\section{Contributors}
+\begin{itemize}
+  \item Ruihao Wang
+  \item Hongtu Xu
+  \item Zhanrui Zhang
+  \item Zike Xu
+  \item Wenchao Li
+\end{itemize}
+
+\end{document}
